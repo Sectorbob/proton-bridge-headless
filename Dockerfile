@@ -9,7 +9,7 @@ FROM ${GO_IMAGE} AS build
 ARG BRIDGE_VERSION
 ARG BRIDGE_COMMIT
 RUN test -n "$BRIDGE_VERSION" && test -n "$BRIDGE_COMMIT" \
- && apt-get update && apt-get install -y --no-install-recommends libfido2-dev libcbor-dev libssl-dev \
+ && apt-get update && apt-get install -y --no-install-recommends libfido2-dev libcbor-dev libssl-dev libsecret-1-dev \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 # The tag, then a check that it still names the pinned commit.
@@ -24,9 +24,10 @@ RUN make proton-bridge BRIDGE_APP_VERSION="${BRIDGE_VERSION}" \
 FROM ${RUN_IMAGE}
 ARG BRIDGE_VERSION
 ARG BRIDGE_COMMIT
-# libfido2 for Bridge's security-key login; gpg + pass hold the key that encrypts Bridge's vault.
+# libfido2 (security-key login) and libsecret (a keychain helper) are linked in; gpg + pass hold
+# the key that encrypts Bridge's vault.
 RUN apt-get update && apt-get install -y --no-install-recommends \
-      ca-certificates libfido2-1 pass gnupg \
+      ca-certificates libfido2-1 libsecret-1-0 pass gnupg \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 8143 --home-dir /data --no-create-home --shell /usr/sbin/nologin bridge
 COPY --from=build /src/bridge /usr/local/bin/bridge
